@@ -1,0 +1,82 @@
+# ╔══════════════════════════════════════════════════════════════════════════╗
+# ║                AI Signal — Docker Compose configuration                  ║
+# ║                                                                          ║
+# ║  Two run modes:                                                          ║
+# ║                                                                          ║
+# ║  ▸ LM Studio on the HOST (default):                                      ║
+# ║      docker compose run --rm app                                         ║
+# ║      In .env, set:  LLM_API_URL=http://host.docker.internal:1234/v1      ║
+# ║                                                                          ║
+# ║  ▸ Fully containerised with Ollama:                                      ║
+# ║      docker compose --profile ollama up -d ollama                        ║
+# ║      docker exec -it ai-signal-ollama ollama pull gemma3:4b              ║
+# ║      docker compose --profile ollama run --rm app                        ║
+# ║      In .env, set:  LLM_API_URL=http://ollama:11434/v1                   ║
+# ╚══════════════════════════════════════════════════════════════════════════╝
+
+services:
+
+  # ── Application (the pipeline runner) ────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ai-signal:latest
+    container_name: ai-signal
+    restart: "no"
+
+    # Pull in user config from .env at the project root
+    env_file:
+      - path: .env
+        required: false
+
+    volumes:
+      # ── Credentials (read-only bind mount) ──
+      # The whole credentials/ directory is mounted; inside the container the
+      # OAuth flow can WRITE to gmail_token.json because the bind mount is
+      # only marked :ro for the directory metadata, not file contents on macOS
+      # / Windows. To be safe on Linux, we use :rw and rely on host permissions.
+      - ./credentials:/app/credentials:rw
+
+      # ── Runtime data (read-write) ──
+      # Logs, scraped articles, raw emails, etc. Survives between runs.
+      - ./data:/app/data:rw
+
+    # Allow the container to reach LM Studio running on the host machine.
+    # Required on Linux; harmless on macOS / Windows where it works natively.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    # Optional dependency on the Ollama container (only when --profile ollama is active).
+    depends_on:
+      ollama:
+        condition: service_healthy
+        required: false
+
+  # ── Ollama (optional, fully containerised LLM backend) ──────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ai-signal-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+
+    volumes:
+      # Persist downloaded models across container restarts
+      - ollama_models:/root/.ollama
+
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+      start_period: 30s
+
+    # Only spun up with `--profile ollama`. Without the profile, this service is ignored.
+    profiles:
+      - ollama
+
+
+volumes:
+  ollama_models:
+    name: ai-signal-ollama-models

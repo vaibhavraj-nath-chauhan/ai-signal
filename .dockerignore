@@ -1,0 +1,39 @@
+# Build context exclusions for the Docker image.
+# Sensitive files are bind-mounted at runtime, never baked in.
+
+# ── Version control & dev environment ──
+.git/
+.github/
+.gitignore
+.dockerignore
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# ── Secrets & credentials (mounted at runtime, never in image) ──
+.env
+.env.*
+credentials/
+credentials.json
+data/gmail_token.json
+
+# ── Runtime data (mounted at runtime via ./data volume) ──
+data/raw_emails/
+data/links/
+data/scraped/
+data/logs/
+data/latest_digest.html
+
+# ── Tests, docs, dev tooling (not needed in image) ──
+tests/
+docs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ── Markdown (only README is useful) ──
+*.md
+!README.md

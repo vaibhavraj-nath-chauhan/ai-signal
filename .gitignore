@@ -1,0 +1,75 @@
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+
+# ── Virtual environments ──────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ── Environment files ─────────────────────────────────────────────────────────
+# Copy .env.example to .env and fill in your values — never commit .env
+.env
+.env.local
+.env.*.local
+.envrc
+
+# ── Credentials folder ────────────────────────────────────────────────────────
+# Everything inside is sensitive; only README and .gitkeep are tracked.
+credentials/*
+!credentials/README.md
+!credentials/.gitkeep
+
+# ── Legacy credential locations (still gitignored for safety) ─────────────────
+/credentials.json
+/credentials*.json
+data/gmail_token.json
+
+# ── Runtime data — contains scraped content, email payloads, logs ─────────────
+data/raw_emails/
+data/links/
+data/scraped/
+data/logs/
+data/latest_digest.html
+
+# Personal sender list — copy data/senders.example.json to data/senders.json
+data/senders.json
+
+# ── IDE / Editor ──────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── Testing & coverage ────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.cache/
+
+# ── Type checking & linting ───────────────────────────────────────────────────
+.mypy_cache/
+.ruff_cache/
+.dmypy.json
+dmypy.json
+
+# ── Pre-commit ────────────────────────────────────────────────────────────────
+.pre-commit-cache/
+
+# ── Backup files ──────────────────────────────────────────────────────────────
+*.bak
+*.tmp
+*.orig

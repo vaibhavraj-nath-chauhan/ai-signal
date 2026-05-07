@@ -1,0 +1,14 @@
+# Google Gmail API
+google-api-python-client>=2.100.0
+google-auth-httplib2>=0.1.0
+google-auth-oauthlib>=1.0.0
+
+# HTTP + scraping
+requests>=2.31.0
+brotli>=1.1.0
+trafilatura>=1.8.0
+beautifulsoup4>=4.12.0
+lxml>=5.0.0
+
+# Environment
+python-dotenv>=1.0.0

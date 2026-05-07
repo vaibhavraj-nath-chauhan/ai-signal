@@ -1,0 +1,96 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-signal"
+version = "1.0.0"
+description = "Turn AI newsletters into a curated morning digest using a local LLM"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+keywords = ["ai", "newsletter", "llm", "gmail", "digest", "lm-studio", "ollama", "local-llm"]
+
+authors = [
+    {name = "Vaibhavraj Nath Chauhan", email = "vaibhavrajnathchauhan24@gmail.com"},
+]
+maintainers = [
+    {name = "Vaibhavraj Nath Chauhan", email = "vaibhavrajnathchauhan24@gmail.com"},
+]
+
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Communications :: Email",
+    "Topic :: Internet :: WWW/HTTP :: Browsers",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Utilities",
+]
+
+dependencies = [
+    "google-api-python-client>=2.100.0",
+    "google-auth-oauthlib>=1.0.0",
+    "requests>=2.31.0",
+    "trafilatura>=1.8.0",
+    "beautifulsoup4>=4.12.0",
+    "lxml>=5.0.0",
+    "python-dotenv>=1.0.0",
+    "brotli>=1.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-mock>=3.12.0",
+    "ruff>=0.4.0",
+    "black>=24.0.0",
+    "mypy>=1.9.0",
+]
+
+[project.urls]
+Homepage      = "https://github.com/yourusername/ai-signal"
+Documentation = "https://github.com/yourusername/ai-signal/tree/main/docs"
+"Bug Tracker" = "https://github.com/yourusername/ai-signal/issues"
+"Source"      = "https://github.com/yourusername/ai-signal"
+"Changelog"   = "https://github.com/yourusername/ai-signal/blob/main/CHANGELOG.md"
+
+# ── Setuptools: discover packages ────────────────────────────────────────────
+[tool.setuptools]
+packages = ["app", "config"]
+
+# ── Ruff (linter) ─────────────────────────────────────────────────────────────
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = [".venv", "build", "dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E501", "B008", "SIM108"]
+
+# ── Black (formatter) ─────────────────────────────────────────────────────────
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+# ── pytest ────────────────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+filterwarnings = [
+    "ignore::DeprecationWarning:google.*",
+]
+
+# ── mypy ──────────────────────────────────────────────────────────────────────
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_return_any = true
+warn_unused_ignores = true
+check_untyped_defs = true
