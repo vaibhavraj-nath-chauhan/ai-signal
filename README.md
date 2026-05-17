@@ -51,6 +51,7 @@ Gmail API ─▶ extract links ─▶ scrape articles ─▶ local LLM ─▶ HT
 - 📁 **Three content sections** — blog articles, product launches, and GitHub repositories
 - 🛡️ **Hardened scraper** — SSRF protection, 5 MB response cap, prompt-injection neutralisation
 - ⚡ **Parallel scraping** — configurable thread pool with retry/backoff
+- 📮 **Resilient Gmail send** — transient DNS / connection drops are retried with backoff so a brief WiFi blip doesn't waste a full pipeline run
 - 🐳 **Docker ready** — one-command setup with Ollama, no Python on your host
 - 🩺 **Self-diagnosing** — `make doctor` validates every prerequisite and tells you what to fix
 - 💾 **Disk-aware** — configurable run retention (default keeps zero, set higher for debugging)
@@ -217,6 +218,7 @@ ai-signal/
 | `make run` | `python run.py` | Full pipeline (last 24 h) |
 | `make dry-run` | `python run.py --dry-run` | Run without sending email |
 | `make run-hours HOURS=48` | `python run.py --hours 48` | Custom look-back window |
+| `make resend` | `python run.py --resend` | Re-send the latest saved digest (skips the pipeline) |
 | `make add-sender` | `python run.py --add-sender` | Add a newsletter sender |
 | `make list-senders` | `python run.py --list-senders` | List configured senders |
 | `make remove-sender` | `python run.py --remove-sender` | Remove a sender |
@@ -246,6 +248,25 @@ Run AI Signal automatically every morning. See [docs/setup.md#scheduling](docs/s
 30 7 * * * docker compose -f /path/to/ai-signal/docker-compose.yml \
     --profile ollama run --rm app >> /var/log/ai-signal.log 2>&1
 ```
+
+### Network resilience
+
+The Gmail send step (in [`app/digest.py`](app/digest.py)) wraps `getProfile`, `send`, and `addLabel` in `_execute_with_retry` — up to 3 attempts with 2s / 4s backoff on these transient errors:
+
+- `socket.gaierror` (DNS lookup failure)
+- `http.client.RemoteDisconnected`
+- `ConnectionError`, `TimeoutError`
+- `httplib2.ServerNotFoundError`
+
+This matters most for scheduled runs: the LLM analysis step can take minutes, during which WiFi may flap or your laptop may sleep-wake. Without retries, the entire pipeline would discard its work at the very last step.
+
+If all 3 attempts fail, the digest HTML preview is still saved to `data/latest_digest.html`. To send it once connectivity is back without re-running the whole pipeline:
+
+```bash
+make resend           # or: python run.py --resend
+```
+
+This reads `data/latest_digest.html` and emails it directly via Gmail (same retry logic applied).
 
 ---
 

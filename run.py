@@ -15,6 +15,7 @@ Usage:
   python run.py --setup           # First-time Gmail auth
   python run.py --dry-run         # Fetch + extract only, no scraping
   python run.py --hours 48        # Look back further
+  python run.py --resend          # Re-send the latest saved digest (no pipeline)
   python run.py --add-sender      # Add a newsletter source
   python run.py --remove-sender   # Remove a newsletter source
   python run.py --list-senders    # Show configured sources
@@ -168,6 +169,25 @@ def _cmd_remove_sender() -> None:
 def _cmd_list_senders() -> None:
     for s in get_senders():
         print(f"  •  {s['name']} ({s['email']})")
+
+
+# ── Resend latest digest ──────────────────────────────────────────────────────
+
+def _cmd_resend() -> None:
+    """Re-send the most recently generated digest HTML without re-running the pipeline."""
+    preview_path = DATA_DIR / "latest_digest.html"
+    if not preview_path.exists():
+        print(f"  ✖  No saved digest found at {preview_path}")
+        print("     Run the pipeline first: python run.py")
+        sys.exit(1)
+
+    html = preview_path.read_text(encoding="utf-8")
+    run_id = _make_run_id()
+    print(f"  Resending: {preview_path}")
+    print(f"  Run ID   : {run_id}")
+
+    gmail = get_gmail_service()
+    send_digest_email(gmail, html, run_id)
 
 
 # ── Pre-flight check ──────────────────────────────────────────────────────────
@@ -363,6 +383,7 @@ def main() -> None:
     )
     parser.add_argument("--setup",         action="store_true", help="First-time Gmail OAuth setup")
     parser.add_argument("--dry-run",       action="store_true", help="Fetch + extract links only, skip scraping")
+    parser.add_argument("--resend",        action="store_true", help="Re-send the latest saved digest without re-running the pipeline")
     parser.add_argument("--add-sender",    action="store_true", help="Add a newsletter sender")
     parser.add_argument("--remove-sender", action="store_true", help="Remove a newsletter sender")
     parser.add_argument("--list-senders",  action="store_true", help="List configured senders")
@@ -377,6 +398,11 @@ def main() -> None:
         _preflight_check(require_token=False)
         get_gmail_service()
         print("✓ Gmail authenticated successfully.")
+        return
+
+    if args.resend:
+        _preflight_check(require_token=True)
+        _cmd_resend()
         return
 
     _preflight_check(require_token=True)

@@ -11,3 +11,7 @@ dry-run: $(VENV)/bin/activate ## Run pipeline without sending email (saves diges
 .PHONY: run-hours
 run-hours: $(VENV)/bin/activate ## Run pipeline over a custom window (usage: make run-hours HOURS=48)
 	$(PY) run.py --hours $(HOURS)
+
+.PHONY: resend
+resend: $(VENV)/bin/activate ## Re-send the latest saved digest (data/latest_digest.html) without re-running the pipeline
+	$(PY) run.py --resend

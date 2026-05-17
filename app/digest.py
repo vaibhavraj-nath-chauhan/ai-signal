@@ -16,7 +16,11 @@ import base64
 import datetime
 import email.mime.multipart
 import email.mime.text
+import socket
+import time
+from http.client import RemoteDisconnected
 
+import httplib2
 from googleapiclient.errors import HttpError
 
 from html import escape
@@ -378,8 +382,35 @@ def _get_or_create_label(service) -> str:
 
 # ── Send ──────────────────────────────────────────────────────────────────────
 
+_TRANSIENT_NET_ERRORS = (
+    socket.gaierror,
+    RemoteDisconnected,
+    ConnectionError,
+    TimeoutError,
+    httplib2.ServerNotFoundError,
+)
+
+
+def _execute_with_retry(request, *, what: str, attempts: int = 3, backoff: float = 2.0):
+    """Execute a googleapiclient request, retrying transient network errors."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return request.execute()
+        except _TRANSIENT_NET_ERRORS as exc:
+            if attempt == attempts:
+                raise
+            delay = backoff * attempt
+            log.warning(
+                "Gmail %s failed (%s: %s) — retrying in %.1fs (attempt %d/%d)",
+                what, type(exc).__name__, exc, delay, attempt, attempts,
+            )
+            time.sleep(delay)
+
+
 def send_digest_email(service, html_content: str, run_id: str) -> str:
-    profile  = service.users().getProfile(userId="me").execute()
+    profile  = _execute_with_retry(
+        service.users().getProfile(userId="me"), what="getProfile"
+    )
     my_email = profile["emailAddress"]
 
     now = datetime.datetime.now()
@@ -397,16 +428,22 @@ def send_digest_email(service, html_content: str, run_id: str) -> str:
     msg.attach(email.mime.text.MIMEText(html_content, "html"))
 
     raw    = base64.urlsafe_b64encode(msg.as_bytes()).decode()
-    sent   = service.users().messages().send(userId="me", body={"raw": raw}).execute()
+    sent   = _execute_with_retry(
+        service.users().messages().send(userId="me", body={"raw": raw}),
+        what="send",
+    )
     msg_id = sent["id"]
 
     label_id = _get_or_create_label(service)
     if label_id:
-        service.users().messages().modify(
-            userId="me",
-            id=msg_id,
-            body={"addLabelIds": [label_id]},
-        ).execute()
+        _execute_with_retry(
+            service.users().messages().modify(
+                userId="me",
+                id=msg_id,
+                body={"addLabelIds": [label_id]},
+            ),
+            what="addLabel",
+        )
 
     log.info("Digest sent to %s (message ID: %s)", my_email, msg_id)
     print(f"  Sent to  : {my_email}")
